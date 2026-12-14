@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accedi — Forex Backtest Lab</title>
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:#0b0f14;color:#e8edf3;font-family:Inter,Arial,sans-serif;padding:20px}
+  .card{width:100%;max-width:380px;background:#111720;border:1px solid #202832;border-radius:14px;padding:26px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:#84909f;font-size:13px;margin:0 0 22px}
+  .tabs{display:flex;gap:6px;margin-bottom:18px;background:#0b1117;padding:4px;border-radius:9px}
+  .tab{flex:1;text-align:center;padding:8px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:700;color:#8290a0}
+  .tab.active{background:#202832;color:#e8edf3}
+  .panel{display:none}
+  .panel.active{display:block}
+  label{display:block;font-size:11px;color:#8290a0;text-transform:uppercase;margin:12px 0 5px}
+  input{width:100%;padding:11px;border-radius:8px;border:1px solid #2b3541;background:#0b1117;color:#e8edf3;font-size:14px}
+  button{width:100%;padding:12px;border-radius:8px;border:1px solid #2b3541;background:#1a232e;color:#e8edf3;
+    font-weight:700;cursor:pointer;margin-top:14px;font-size:14px}
+  button.primary{background:#277d5a;border-color:#277d5a}
+  button.google{background:#fff;color:#1f1f1f;display:flex;align-items:center;justify-content:center;gap:10px}
+  button:disabled{opacity:.6;cursor:default}
+  .link-btn{background:none;border:none;color:#3ea6ff;font-size:12px;padding:0;margin-top:10px;cursor:pointer;font-weight:400;text-align:left;text-decoration:underline}
+  .error{background:#2a1414;border:1px solid #7a3030;color:#ffb4b4;font-size:12px;padding:9px;border-radius:7px;margin-top:12px;display:none}
+  .info{background:#12241c;border:1px solid #235c3f;color:#8fe0b6;font-size:12px;padding:9px;border-radius:7px;margin-top:12px;display:none}
+  #recaptcha-container{margin-top:10px}
+  /* Pulsante "Installa l'app" mostrato in cima al box di login (indipendente dal popup
+     automatico beforeinstallprompt, che su molti browser/dispositivi — iOS Safari in primis —
+     non compare mai). Nascosto di default: appare via JS solo quando l'installazione ha senso
+     (non se l'app gira già installata in standalone). */
+  #installLoginBtn{display:none;width:100%;background:#1a232e;border:1px solid #3ea6ff;
+    color:#e8edf3;font-weight:700;border-radius:8px;padding:11px;cursor:pointer;
+    margin-bottom:16px;font-size:13px;align-items:center;justify-content:center;gap:8px}
+  #installLoginBtn.show{display:flex}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <a href="index.html" title="Torna alla home" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;cursor:pointer;margin-bottom:4px">
+    <img src="icon-192.png" alt="BacktestLAB" style="width:36px;height:36px;border-radius:9px;object-fit:cover;box-shadow:0 4px 14px rgba(62,166,255,.25);flex:none">
+    <div>
+      <div style="font-weight:800;letter-spacing:-.02em;font-size:17px;line-height:1;color:#e8edf3">Backtest<span style="color:#3ea6ff">LAB</span></div>
+      <div style="font-size:9px;letter-spacing:.22em;color:#7f8b9a;font-weight:700;margin-top:3px">FOREX EDITION</div>
+    </div>
+  </a>
+  <p class="sub">Accedi per continuare</p>
+
+  <button id="installLoginBtn">⬇️ Installa l'app sul dispositivo</button>
+
+  <div id="auth-forms">
+    <div class="tabs">
+      <div class="tab active" data-panel="panel-email">Email</div>
+      <div class="tab" data-panel="panel-google">Google</div>
+    </div>
+
+    <!-- EMAIL -->
+    <div class="panel active" id="panel-email">
+      <label>Email</label>
+      <input type="email" id="email-input" autocomplete="email" placeholder="tuo@email.it">
+      <label>Password</label>
+      <input type="password" id="password-input" autocomplete="current-password" placeholder="••••••••">
+      <button class="primary" id="email-signin-btn">Accedi</button>
+      <button id="email-signup-btn">Crea un nuovo account</button>
+    </div>
+
+    <!-- GOOGLE -->
+    <div class="panel" id="panel-google">
+      <p class="sub" style="margin-top:0">Accedi con il tuo account Google in un click.</p>
+      <button class="google" id="google-signin-btn">
+        <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.57 2.7-3.87 2.7-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.8.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.95 10.7A5.4 5.4 0 0 1 3.67 9c0-.59.1-1.17.28-1.7V4.97H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.03l2.99-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.46 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.97l2.99 2.33C4.66 5.17 6.65 3.58 9 3.58z"/></svg>
+        Accedi con Google
+      </button>
+    </div>
+  </div>
+
+  <div class="error" id="error-box"></div>
+  <div class="info" id="info-box"></div>
+
+  <!-- VERIFY GATE: mostrato quando l'utente è loggato ma non ha verificato l'email -->
+  <div id="verify-gate" style="display:none;margin-top:6px">
+    <p class="sub" style="margin:0 0 4px">Conferma la tua email per continuare</p>
+    <p class="sub" style="margin:0 0 14px" id="verify-gate-email"></p>
+    <button class="primary" id="verify-recheck-btn">Ho confermato l'email, continua</button>
+    <button id="verify-resend-btn">Invia di nuovo l'email di verifica</button>
+    <button class="link-btn" id="verify-logout-btn" style="width:100%;text-align:center;text-decoration:none;margin-top:12px">Esci e usa un altro account</button>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getAuth, onAuthStateChanged,
+    signInWithEmailAndPassword, createUserWithEmailAndPassword,
+    GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+    signInWithCredential,
+    sendEmailVerification, reload,
+    getAdditionalUserInfo, signOut
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
+    getFirestore, doc, getDoc, setDoc, serverTimestamp,
+    collection, addDoc
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  let skipAutoRedirect = false;
+
+  // APP MOBILE (Capacitor): dentro il WebView nativo il POPUP di Google non funziona
+  // (non viene creata una finestra nuova: la pagina di Google si apre al posto dell'app e
+  // Firebase va in errore 400 - misurato il 20 ottobre 2026). Si usa perciò il flusso di
+  // reindirizzamento (pagina intera), che invece è una normale navigazione e torna
+  // nell'app. Vedi la nota lunga sul pulsante Google, più in basso.
+  // DUE DOMANDE DIVERSE, DUE VARIABILI DIVERSE. Confonderle ha reso l'app inutilizzabile.
+  //
+  // SEGNALATO dal proprietario (6 novembre 2026): «mi sono sloggato dall'account e poi è nato
+  // tutto il problema… quando vado a fare l'accesso mi crasha, oppure non mi esegue bene il
+  // login… mi dice Accesso non riuscito con Google, premi rieffettua il login per riprovare, ma
+  // mi dà sempre lo stesso errore».
+  //
+  // LA CAUSA, misurata nel suo log e nella storia di git. Fino alla v2.0.95 questa riga era SOLO
+  // il controllo di Capacitor, e una sola variabile rispondeva a DUE domande:
+  //   1. DOVE si va dopo il login riuscito (dentro l'app -> app.html; sul sito -> index.html);
+  //   2. QUALE flusso di Google si usa (reindirizzamento oppure popup).
+  // La v2.0.96 l'ha allargata a window.pywebview e ?from=app per sistemare la (1) - giusto - e ha
+  // cambiato di nascosto anche la (2): nell'app desktop ha iniziato a partire signInWithRedirect.
+  // Nel suo log si vede tutta la catena:
+  //     GET /login.html?from=app 200
+  //     [Ponte] La pagina e' andata via: spengo fra 90 secondi
+  //     POST /disconnect?grazia=1 200
+  // cioe' il reindirizzamento porta la finestra FUORI dall'app (su accounts.google.com) e il
+  // ponte, vedendo la pagina andarsene, comincia a spegnersi e stacca MT5: e' il "crash".
+  // E non puo' nemmeno riuscire, perche' Google RIFIUTA l'OAuth dentro una webview incorporata
+  // (disallowed_useragent): al ritorno getRedirectResult() e' vuoto e, con lo stato del giro
+  // salvato, esce esattamente il messaggio che lui legge.
+  //
+  // Nell'app desktop il popup invece FUNZIONA, e di proposito: desktop_shell.py installa
+  // on_new_window_request -> set_Handled(False) (verificato il 6 novembre: quell'attributo esiste
+  // davvero), quindi WebView2 apre il popup di Google come finestra vera, FUORI dalla webview.
+  //
+  // Percio' da qui in avanti:
+  //   eApk       -> solo l'APK Capacitor. Decide il FLUSSO di Google (li' il popup non esiste).
+  //   dentroLApp -> APK oppure app desktop. Decide SOLO dove si va dopo il login.
+  const eApk = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const dentroLApp = eApk || !!window.pywebview || (new URLSearchParams(location.search).get('from') === 'app');
+
+  /* STATO LOGIN GOOGLE: INIZIO
+   ---------------------------------------------------------------------------
+   CAUSA MISURATA (18 ottobre 2026, telefono e tablet): Firebase conserva lo stato
+   del reindirizzamento in sessionStorage, che vive SOLO in memoria del processo.
+   Durante la scelta dell'account Google l'app resta in secondo piano e Android puo'
+   uccidere il processo: al ritorno sessionStorage e' vuoto e Firebase butta
+   "Unable to process request due to missing initial state" — il login non si
+   completa e l'utente resta fermo. Il backup in localStorage, che la morte del
+   processo NON cancella, lo salva: prima di partire si copia tutto li', al ritorno
+   si rimette ogni chiave mancante al suo posto PRIMA di parlare con Firebase.
+
+   La bandierina e' anched essa in localStorage (con il suo orario): in
+   sessionStorage morirebbe insieme allo stato che deve ricordare.
+   --------------------------------------------------------------------------- */
+  const FBL_PENDENTE = 'fblRedirectPending';
+  const FBL_ARCHIVIO = 'fblAuthBackup';
+  const FBL_SCADENZA = 60 * 60 * 1000; // un'ora: l'approvazione in due passaggi su un altro
+  // dispositivo puo' far durare il giro piu' dei dieci minuti di prima (misurato il 20 ottobre 2026:
+  // con dieci minuti la bandierina scadeva mentre l'utente era ancora sul suo telefono)
+  function salvaStatoAuth() {
+    try {
+      const copia = {};
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const k = sessionStorage.key(i);
+        copia[k] = sessionStorage.getItem(k);
+      }
+      localStorage.setItem(FBL_ARCHIVIO, JSON.stringify(copia));
+    } catch (e) { /* magazzino pieno o negato: si prova comunque con la sola bandierina */ }
+    try { localStorage.setItem(FBL_PENDENTE, String(Date.now())); } catch (e) {}
+  }
+  function ripristinaStatoAuth() {
+    let pendente = false;
+    try {
+      const v = localStorage.getItem(FBL_PENDENTE);
+      const quando = Number(v);
+      pendente = v !== null && quando > 0 &&
+        Date.now() - quando < FBL_SCADENZA && quando <= Date.now() + 60000;
+    } catch (e) { return false; }
+    if (!pendente) {
+      // Nessun giro in corso (o troppo vecchio per essere uno): la bandierina vecchia
+      // va buttata, altrimenti sopprime l'accesso automatico di chi e' gia' loggato.
+      consumaStatoAuth();
+      return false;
+    }
+    try {
+      const copia = JSON.parse(localStorage.getItem(FBL_ARCHIVIO) || '{}');
+      for (const k in copia) {
+        if (sessionStorage.getItem(k) === null) sessionStorage.setItem(k, copia[k]);
+      }
+    } catch (e) { /* backup illeggibile: si prova con lo stato rimasto */ }
+    return true;
+  }
+  function consumaStatoAuth() {
+    try { localStorage.removeItem(FBL_ARCHIVIO); localStorage.removeItem(FBL_PENDENTE); } catch (e) {}
+  }
+  // Dove andare dopo il login riuscito: dentro l'APP il programma (app.html); sul SITO
+  // la porta d'ingresso (index.html?dopo=login), che apre l'app installata o offre
+  // l'installazione — vedi il seguito di questa funzione e il test porta_dopo_login.
+  function destinazioneLogin(nativa) { return nativa ? 'app.html' : 'index.html?dopo=login'; }
+  /* STATO LOGIN GOOGLE: FINE */
+
+  const loginGoogleInCorso = ripristinaStatoAuth();
+  if (loginGoogleInCorso) skipAutoRedirect = true;
+
+  // Telefono e tablet nel BROWSER (non nell'app): il puntatore e' grossolano, e li' il
+  // popup di Google e' inaffidabile (bloccato o aperto come scheda a parte, e con quello
+  // Firebase perde lo stato). Si usa il reindirizzamento a pagina intera, il flusso che
+  // Google consiglia su mobile.
+  function tocchiGrossi() {
+    try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { return false; }
+  }
+
+  // === La tua configurazione Firebase ===
+  const firebaseConfig = {
+    apiKey: "AIzaSyCz9y-5d9AxqjDtJPbBYyHaUOYRKDGUaO0",
+    authDomain: "forex-backtest-lab.firebaseapp.com",
+    projectId: "forex-backtest-lab",
+    storageBucket: "forex-backtest-lab.firebasestorage.app",
+    messagingSenderId: "808053062225",
+    appId: "1:808053062225:web:7ada623415ae1b1a9d5670",
+    measurementId: "G-Q6K1XXDP8Q"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // Dove andare dopo il login riuscito (deciso dal proprietario, 18 ottobre 2026):
+  // DENTRO L'APP resta app.html, che e' il programma. SUL SITO non si finisce piu' nel
+  // simulatore nel browser aperto e basta: si torna alla porta d'ingresso della landing
+  // (index.html?dopo=login), che prova subito a passare dentro l'app e, se non c'e',
+  // offre l'installazione — con sempre l'uscita "Continua col sito web" verso app.html.
+  // Qui serve «sono dentro l'app?», non «che flusso di Google uso?»: vedi le due variabili sopra.
+  const DESTINATION = destinazioneLogin(dentroLApp);
+
+  // Non passiamo più nessun actionCodeSettings a sendEmailVerification():
+  // così Firebase invia l'email di conferma con il suo link standard, che
+  // porta alla sua pagina predefinita ("La tua email è stata verificata"),
+  // senza nessun pulsante "Continua" verso un URL personalizzato. L'utente,
+  // dopo aver confermato, torna semplicemente all'app da solo (scheda già
+  // aperta, o riaprendo il sito). Niente più verify-email.html da gestire.
+
+  // Crea il profilo utente con la data di inizio prova gratuita,
+  // SOLO se non esiste già (così non si resetta mai una volta creato)
+  async function ensureUserProfile(user){
+    const ref = doc(db, "users", user.uid);
+    const snap = await getDoc(ref);
+    if(!snap.exists()){
+      await setDoc(ref, {
+        email: user.email || null,
+        trialStart: serverTimestamp(),
+        createdAt: serverTimestamp(),
+        subscriptionActive: false
+      });
+    }
+  }
+
+  // Un account creato con email/password richiede la verifica dell'email.
+  // Gli account Google sono considerati già verificati da Firebase.
+  function isPasswordAccount(user){
+    return user.providerData.some(p => p.providerId === "password");
+  }
+
+  const authForms = document.getElementById("auth-forms");
+  const verifyGate = document.getElementById("verify-gate");
+  const verifyGateEmail = document.getElementById("verify-gate-email");
+
+  function showVerifyGate(user){
+    authForms.style.display = "none";
+    verifyGate.style.display = "block";
+    verifyGateEmail.textContent = user.email ? `Email inviata a: ${user.email}` : "";
+  }
+  function hideVerifyGate(){
+    verifyGate.style.display = "none";
+    authForms.style.display = "";
+  }
+
+  // Se l'utente è già loggato: se ha verificato l'email (o ha fatto accesso con Google)
+  // salta subito alla app, altrimenti mostra il gate "conferma la tua email".
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) { hideVerifyGate(); return; }
+    if (isPasswordAccount(user) && !user.emailVerified) {
+      showVerifyGate(user);
+      return;
+    }
+    // Se nel fragmento c'e' ancora la credenziale del giro di accesso, non si lascia la
+    // pagina: la deve leggere il blocco qui sotto (il fragmento puo' arrivare anche DOPO
+    // questo avviso). Se invece il fragmento e' gia' sparito, l'utente e' dentro e si
+    // va nell'app: altrimenti l'app resterebbe ferma sulla pagina di accesso anche
+    // con l'utente gia' autenticato (misurato il 20 ottobre 2026 sull'APK).
+    if (skipAutoRedirect && fblFrammentoConCredenziale()) return;
+    await ensureUserProfile(user);
+    window.location.replace(DESTINATION);
+  });
+
+  // C'e' ancora la credenziale del giro di accesso nel fragmento della pagina?
+  function fblFrammentoConCredenziale(){
+    try { return !!(window.location && window.location.hash && /access_token|id_token/.test(window.location.hash)); }
+    catch(e){ return false; }
+  }
+
+  /* ESITO DEL GIRO DI ACCESSO: INIZIO - blocco provato per intero da
+     laboratorio/app/login_google_esito.test.mjs, con Firebase e finestra finti. */
+  // Il risultato del giro di accesso va letto SEMPRE, e non solo quando la bandierina
+  // "login in corso" dice che il giro e' partito. Motivo, misurato il 20 ottobre 2026
+  // sull'APK: quando Firebase richiama l'app (https://localhost/login.html#...token...), la
+  // WebView puo' cambiare SOLO il fragmento e NON ricaricare la pagina. Il codice della
+  // pagina resta quello di prima, che aveva gia' letto (e svuotato) il risultato: la
+  // credenziale arrivava e nessuno la leggeva. L'app restava sulla pagina di accesso, e al
+  // giro dopo il bandierina faceva ripartire tutto (sul tablet non finiva piu').
+  // Sull'app invece bastava riaprirla: Firebase aveva gia' salvato l'utente, e al
+  // riavvio onAuthStateChanged lo trovava. Percio' "riavvia e ti fa l'accesso" era la
+  // prova che il problema non era l'accesso, ma la LETTURA del risultato.
+  let esitoLetto = false;          // il risultato e' gia' stato letto (non rileggerlo)
+  let giroInLavoro = false;        // una lettura e' gia' in corso
+  let rileggiAppena = false;       // ... e mentre gira ne e' arrivata un'altra: si rilegge dopo
+  async function leggiEsitoAccesso(forza){
+    // "forza" = lo chiamo apposta (hashchange, pageshow, ritorno in primo piano).
+    // Se una lettura e' gia' in corso NON si salta: la richiesta si rimanda a quando
+    // quella finisce. Altrimenti la credenziale che arriva durante la prima lettura
+    // (il fragmento che cambia senza ricaricare la pagina) resterebbe li' per sempre.
+    if (giroInLavoro) { rileggiAppena = true; return false; }
+    giroInLavoro = true;
+    try {
+      const cred = await getRedirectResult(auth);
+      if (!cred) {
+        // Nessuna credenziale nel fragmento: il giro non e' ancora tornato, oppure e' stato
+        // annullato. Se il giro e' proprio finito (annullato dall'utente) si dice.
+        if (forza && loginGoogleInCorso) {
+          consumaStatoAuth();
+          skipAutoRedirect = false;
+          showError("Accesso con Google non riuscito. Tocca di nuovo «Accedi con Google».");
+        }
+        return false;
+      }
+      esitoLetto = true;
+      consumaStatoAuth();
+      // NOTA: questo pezzo e' uguale a entraNellApp() del blocco del pulsante Google, e resta
+      // scritto qui di proposito. Questo blocco viene estratto e collaudato DA SOLO
+      // (login_google_esito.test.mjs): se chiamasse una funzione dell'altro blocco, il collaudo
+      // dovrebbe fingerla - e proverebbe il finto invece del vero. Due righe ripetute valgono
+      // meno di un collaudo che non misura piu' niente.
+      const info = getAdditionalUserInfo(cred);
+      await ensureUserProfile(cred.user);
+      if (info && info.isNewUser) {
+        await sendWelcomeEmail(cred.user);
+        showInfo("Benvenuto in Forex Backtest Lab! 🎉 Hai 7 giorni di prova gratuita a partire da ora. Accesso all'app tra qualche secondo...");
+        setTimeout(()=>window.location.replace(DESTINATION), 3000);
+      } else {
+        window.location.replace(DESTINATION);
+      }
+      return true;
+    } catch(e) {
+      // Il giro e' finito male: si dice, e non si lascia la bandierina appesa (altrimenti
+      // la prossima visita sembra un accesso in corso e il giro riparte da capo).
+      if (forza) {
+        consumaStatoAuth();
+        skipAutoRedirect = false;
+        showError(traduciErrore(e && e.code));
+      }
+      return false;
+    } finally {
+      giroInLavoro = false;
+      if (rileggiAppena) { rileggiAppena = false; leggiEsitoAccesso(true); }
+    }
+  }
+  // Subito, all'avvio della pagina: e' il caso normale (il ritorno dal giro ricarica la pagina).
+  leggiEsitoAccesso(false);
+  // Il fragmento puo' arrivare SENZA ricaricare la pagina: e' il caso della WebView dell'APK.
+  try { window.addEventListener('hashchange', () => { leggiEsitoAccesso(true); }); } catch(e){}
+  // La pagina puo' tornare dalla cronologia (Android conserva le pagine: bfcache).
+  try { window.addEventListener('pageshow', () => { leggiEsitoAccesso(true); }); } catch(e){}
+  // E l'utente puo' tornare sull'app mentre il giro e' ancora in corso (per esempio l'approvazione
+  // dell'accesso in due passaggi su un altro dispositivo): si rilegge il risultato.
+  try {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !esitoLetto) leggiEsitoAccesso(true);
+    });
+  } catch(e){}
+  /* ESITO DEL GIRO DI ACCESSO: FINE */
+
+  // Scrive un documento nella collezione "mail": l'estensione Firebase
+  // collegata a Brevo se ne occupa e invia l'email vera e propria.
+  async function sendWelcomeEmail(user){
+    const nome = user.displayName || (user.email ? user.email.split("@")[0] : "Trader");
+    try{
+      await addDoc(collection(db, "mail"), {
+        to: user.email,
+        message: {
+          subject: `Welcome to Forex Backtest Lab, ${nome}!`,
+          html: `
+            <h1>Hi Trader! ${nome}</h1>
+            <p>Thank you for registering with <strong>Forex Backtest Lab</strong>.</p>
+            <p>Just a reminder that the app is free for <strong>7 days</strong>; once that time
+            is up, your account will be locked, and you will need to make a payment to continue.</p>
+            <p>Happy backtesting — see you soon.<br>The Forex Backtest Lab Team</p>
+          `
+        }
+      });
+    }catch(e){
+      // Non blocchiamo mai la registrazione se l'invio dell'email fallisce
+      console.error("Impossibile accodare l'email di benvenuto:", e);
+    }
+  }
+
+  const errorBox = document.getElementById("error-box");
+  const infoBox = document.getElementById("info-box");
+  function showError(msg){ errorBox.textContent = msg; errorBox.style.display="block"; infoBox.style.display="none"; }
+  function showInfo(msg){ infoBox.textContent = msg; infoBox.style.display="block"; errorBox.style.display="none"; }
+  function clearMsgs(){ errorBox.style.display="none"; infoBox.style.display="none"; }
+
+  // --- Tab switching ---
+  document.querySelectorAll(".tab").forEach(tab=>{
+    tab.addEventListener("click", ()=>{
+      document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+      tab.classList.add("active");
+      document.getElementById(tab.dataset.panel).classList.add("active");
+      clearMsgs();
+    });
+  });
+
+  // --- EMAIL ---
+  document.getElementById("email-signin-btn").addEventListener("click", async ()=>{
+    clearMsgs();
+    const email = document.getElementById("email-input").value.trim();
+    const password = document.getElementById("password-input").value;
+    if(!email || !password){ showError("Inserisci email e password."); return; }
+    try{
+      await signInWithEmailAndPassword(auth, email, password);
+    }catch(e){ showError(traduciErrore(e.code)); }
+  });
+
+  document.getElementById("email-signup-btn").addEventListener("click", async ()=>{
+    clearMsgs();
+    const email = document.getElementById("email-input").value.trim();
+    const password = document.getElementById("password-input").value;
+    if(!email || !password){ showError("Inserisci email e password."); return; }
+    if(password.length < 6){ showError("La password deve avere almeno 6 caratteri."); return; }
+    try{
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      await ensureUserProfile(cred.user);
+      await sendEmailVerification(cred.user);
+      await sendWelcomeEmail(cred.user);
+      showInfo("Benvenuto in Forex Backtest Lab! 🎉 Hai 7 giorni di prova gratuita a partire da ora. Ti abbiamo inviato una email di conferma: aprila e clicca il link, poi torna qui per continuare.");
+      showVerifyGate(cred.user);
+    }catch(e){ showError(traduciErrore(e.code)); }
+  });
+
+  // --- GOOGLE ---
+  /* SCEGLTA FLUSSO GOOGLE: INIZIO - blocco provato per intero da
+     laboratorio/app/login_google_flusso.test.mjs, con Firebase e finestra finti:
+     si guarda QUALE strada viene presa, non come e' scritta. */
+  // DOPO L'ACCESSO: uno solo, per tutte e tre le strade (nativa, popup, reindirizzamento).
+  // Prima questo blocco era copiato tre volte: tre copie sono tre comportamenti che possono
+  // divergere, e la strada nuova sarebbe stata la quarta.
+  async function entraNellApp(cred){
+    const info = getAdditionalUserInfo(cred);
+    await ensureUserProfile(cred.user);   // idempotente: sicura anche per chi c'e' gia'
+    if (info && info.isNewUser) {
+      await sendWelcomeEmail(cred.user);
+      showInfo("Benvenuto in Forex Backtest Lab! 🎉 Hai 7 giorni di prova gratuita a partire da ora. Accesso all'app tra qualche secondo...");
+      setTimeout(()=>window.location.replace(DESTINATION), 3000);
+    } else {
+      window.location.replace(DESTINATION);
+    }
+  }
+
+  /* ACCESSO GOOGLE NATIVO (solo nell'app installata): INIZIO
+     ------------------------------------------------------------------------------------
+     PERCHE' ESISTE. Dentro l'app Android il giro di Google NON si puo' fare nella pagina:
+     ne' col popup (la WebView non apre finestre nuove: Firebase resta senza "opener" e
+     risponde 400) ne' col reindirizzamento (misurato il 20 ottobre 2026: dopo la verifica in
+     due passaggi si finiva comunque su una pagina di Google con errore 400, e al ritorno
+     nell'app la rotellina girava a vuoto). Non e' un difetto da aggirare: l'accesso OAuth
+     dentro una WebView incorporata non e' una strada affidabile.
+     COME FUNZIONA ADESSO. Lo fa il sistema operativo, fuori dalla pagina, col plugin nativo
+     (@capacitor-firebase/authentication): Android mostra il suo elenco di account, restituisce
+     un "idToken" di Google, e quel token viene scambiato con Firebase qui nella pagina
+     (signInWithCredential). Nessuna navigazione, nessuna finestra, nessun ritorno da leggere.
+     Il plugin e' configurato con skipNativeAuth, cosi' la sessione vera resta UNA: quella del
+     Firebase della pagina, che e' quello che poi usa tutta l'app.
+     Si chiama dal ponte globale (window.Capacitor.Plugins) e non con un `import`: qui Firebase
+     arriva dalla CDN e nel progetto mobile non c'e' nessun bundler. */
+  function pluginAccessoNativo(){
+    try{
+      const p = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication;
+      return (p && typeof p.signInWithGoogle === 'function') ? p : null;
+    }catch(e){ return null; }
+  }
+  async function accessoGoogleNativo(plugin){
+    const r = await plugin.signInWithGoogle();
+    const idToken = r && r.credential && r.credential.idToken;
+    if (!idToken) {
+      // Senza token non c'e' niente da scambiare: meglio dirlo che restare a girare.
+      // Il codice NON comincia con "auth/" di proposito: non e' un errore di Firebase, e la
+      // frase che l'utente legge si decide qui dentro, dove il collaudo arriva.
+      const err = new Error('nessun idToken dal plugin nativo');
+      err.code = 'nativo/senza-credenziale';
+      throw err;
+    }
+    // accessToken c'e' solo in alcuni casi: GoogleAuthProvider.credential lo accetta mancante.
+    const accessToken = r.credential.accessToken || undefined;
+    return await signInWithCredential(auth, GoogleAuthProvider.credential(idToken, accessToken));
+  }
+  // GLI ERRORI DEL PLUGIN NATIVO NON SONO QUELLI DI FIREBASE: non hanno un `code` "auth/...",
+  // hanno un messaggio. Con il solo traduciErrore() l'utente leggeva «Errore: undefined»,
+  // cioe' niente - e proprio nel caso che serve riconoscere: quando Android risponde
+  // "DEVELOPER_ERROR" (codice 10) vuol dire che l'impronta SHA-1 o il client OAuth non
+  // corrispondono, ed e' un dato che serve sapere, non da nascondere.
+  // Sta DENTRO il blocco collaudato di proposito: e' la parte che l'utente legge quando
+  // qualcosa va storto, quindi va provata per davvero e non finta.
+  function traduciErroreAccesso(e){
+    const code = e && e.code;
+    if (code && String(code).startsWith("auth/")) return traduciErrore(code);
+    if (code === "nativo/senza-credenziale")
+      return "Google non ha restituito le credenziali dell'accesso. Riprova; se ricapita, " +
+             "controlla di essere connesso a internet.";
+    const msg = String((e && e.message) || "").trim();
+    if (/cancel/i.test(msg) || code === 12501 || String(code) === "12501")
+      return "Accesso annullato: non hai scelto nessun account.";
+    if (/developer_error|^10$/i.test(msg) || String(code) === "10")
+      return "L'app non e' riconosciuta da Google (impronta di firma o client OAuth non corrispondenti). " +
+             "Va sistemata la configurazione del progetto, non e' un problema del tuo account.";
+    if (/network|timeout/i.test(msg))
+      return "Google non risponde: controlla la connessione e riprova.";
+    return msg ? ("Accesso con Google non riuscito: " + msg) : traduciErrore(code);
+  }
+  /* ACCESSO GOOGLE NATIVO: FINE */
+
+  async function clickGoogle(){
+    clearMsgs();
+    skipAutoRedirect = true;
+
+    // NELL'APP INSTALLATA: accesso nativo, e NESSUN ripiego sulla pagina. Ripiegare sul popup
+    // o sul reindirizzamento dentro la WebView vorrebbe dire tornare esattamente nell'errore
+    // 400: se il nativo non riesce si dice perche', e si resta qui.
+    // Il plugin nativo esiste SOLO nell'APK: sull'app desktop non c'e' niente da chiamare.
+    const nativo = eApk ? pluginAccessoNativo() : null;
+    if (nativo) {
+      try {
+        const cred = await accessoGoogleNativo(nativo);
+        await entraNellApp(cred);
+      } catch (e) {
+        skipAutoRedirect = false;
+        showError(traduciErroreAccesso(e));
+      }
+      return;
+    }
+
+    // IL POPUP DI FIREBASE NON FUNZIONA DENTRO L'APK. Misurato il 20 ottobre 2026 dal
+    // proprietario: "inserisco l'email, inserisco la password, mi manda all'autorizzazione
+    // da un altro dispositivo, e quando do l'autorizzazione mi torna con errore 400".
+    //
+    // Il perché: il popup di Firebase è una FINESTRA NUOVA (window.open). Dentro una WebView
+    // Android quella finestra non viene creata: la pagina di Google si apre al posto dell'app
+    // e Firebase, trovandosi senza "opener", non sa a chi restituire la credenziale - e
+    // risponde con l'errore 400. Non è un problema di rete né di account: è il popup.
+    //
+    // Il REINDIRIZZAMENTO invece funziona, perché è una normale navigazione: la WebView
+    // apre la pagina di Google, l'utente fa il login, Firebase torna a richiamare l'app
+    // (l'indirizzo di ritorno e' proprio questa pagina, https://localhost/login.html, che
+    // Firebase conosce perché "localhost" è fra i domini autorizzati del progetto) e qui
+    // getRedirectResult() legge la credenziale.
+    //
+    // Nell'APK il giro di Google resta DENTRO l'app: "accounts.google.com" e
+    // "*.firebaseapp.com" sono già fra gli host ammessi (capacitor.config.json), quindi
+    // la WebView non li passa al browser di sistema.
+    //
+    // Sul computer il popup resta il primo tentativo (è più scorrevole); il
+    // reindirizzamento è il ripiego se il browser lo blocca. Sul telefono nel browser
+    // (non nell'app) il reindirizzamento è il primo tentativo: il popup sui browser
+    // mobili è inaffidabile (e fa perdere a Firebase lo stato del giro).
+    // IL REINDIRIZZAMENTO SOLO DOVE PUO' FUNZIONARE.
+    //   - APK: li' il popup non esiste (nessuna finestra nuova) e il redirect resta dentro l'app,
+    //     perche' accounts.google.com e *.firebaseapp.com sono fra gli host ammessi.
+    //   - telefono/tablet nel BROWSER: il popup sui browser mobili e' inaffidabile.
+    //   - APP DESKTOP: MAI. Un redirect qui porta la finestra fuori dall'app, fa partire lo
+    //     spegnimento del ponte (stacca MT5) e Google lo rifiuta comunque perche' siamo in una
+    //     webview incorporata. E' il difetto del 6 novembre 2026: vedi il commento in cima.
+    const usaRedirect = eApk || (tocchiGrossi() && !dentroLApp);
+    if (usaRedirect) {
+      salvaStatoAuth();   // lo stato del giro va salvato PRIMA di partire (vedi la nota sopra)
+      try {
+        await signInWithRedirect(auth, new GoogleAuthProvider());
+        return;            // la pagina cambia: qui non si torna mai
+      } catch (e) {
+        consumaStatoAuth();
+        skipAutoRedirect = false;
+        showError(traduciErrore(e && e.code));
+        return;
+      }
+    }
+    try{
+      const cred = await signInWithPopup(auth, new GoogleAuthProvider());
+      await entraNellApp(cred);
+    }catch(e){
+      // Se il popup è bloccato dal browser, ripiego sul reindirizzamento — MA NON DENTRO L'APP
+      // DESKTOP, dove il reindirizzamento e' peggio del problema: porta la finestra fuori
+      // dall'app, fa partire lo spegnimento del ponte e Google lo rifiuta comunque (webview
+      // incorporata). Li' si dice all'utente cosa fare, invece di rompere l'app in silenzio.
+      if (e && e.code === "auth/popup-blocked" && dentroLApp && !eApk) {
+        skipAutoRedirect = false;
+        showError("La finestra di Google non si è aperta. Chiudi e riapri il programma e riprova: "
+          + "se ricapita, accedi dal sito nel browser e poi riapri il programma, che ti trova già dentro.");
+        return;
+      }
+      if (e && e.code === "auth/popup-blocked") {
+        salvaStatoAuth();
+        try {
+          await signInWithRedirect(auth, new GoogleAuthProvider());
+          return;
+        } catch(e2) { consumaStatoAuth(); e = e2; }
+      }
+      skipAutoRedirect = false;
+      showError(traduciErrore(e.code));
+    }
+  }
+  document.getElementById("google-signin-btn").addEventListener("click", clickGoogle);
+  /* SCEGLTA FLUSSO GOOGLE: FINE */
+
+  // --- VERIFY GATE ---
+  document.getElementById("verify-recheck-btn").addEventListener("click", async ()=>{
+    clearMsgs();
+    const user = auth.currentUser;
+    if(!user){ showError("Sessione scaduta, effettua di nuovo l'accesso."); hideVerifyGate(); return; }
+    try{
+      await reload(user);
+      if(user.emailVerified){
+        await ensureUserProfile(user);
+        window.location.replace(DESTINATION);
+      }else{
+        showError("Email non ancora confermata. Controlla la posta (anche lo spam) e clicca il link, poi riprova.");
+      }
+    }catch(e){ showError(traduciErrore(e.code)); }
+  });
+
+  document.getElementById("verify-resend-btn").addEventListener("click", async ()=>{
+    clearMsgs();
+    const user = auth.currentUser;
+    if(!user){ showError("Sessione scaduta, effettua di nuovo l'accesso."); hideVerifyGate(); return; }
+    try{
+      await sendEmailVerification(user);
+      showInfo("Email di verifica inviata di nuovo. Controlla la posta (anche lo spam).");
+    }catch(e){ showError(traduciErrore(e.code)); }
+  });
+
+  document.getElementById("verify-logout-btn").addEventListener("click", async ()=>{
+    clearMsgs();
+    await signOut(auth);
+    hideVerifyGate();
+  });
+
+  // === Pulsante "Installa l'app" (PWA) ===============================================
+  // Stessa logica del banner già presente in index.html, ma qui il pulsante è SEMPRE
+  // visibile (non un popup che spunta da solo), perché l'evento beforeinstallprompt da cui
+  // dipende il popup automatico non spara affatto su alcuni browser/dispositivi (es. iOS
+  // Safari), e su Chrome/Edge desktop spesso richiede prima un certo "engagement" con il
+  // sito. Registriamo qui anche il service worker: login.html è la prima pagina che molti
+  // utenti aprono, quindi è qui che l'app deve risultare installabile fin da subito.
+  const installBtn = document.getElementById('installLoginBtn');
+  let deferredLoginPrompt = null;
+
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true; // Safari iOS
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+  /* LOGIN SW: INIZIO — provato da laboratorio/app/aggiornamento.test.mjs */
+  if ('serviceWorker' in navigator) {
+    // {updateViaCache:'none'} — stesso motivo che in app.html: senza questa opzione il
+    // confronto byte-per-byte di sw.js può ricevere una copia presa dalla cache HTTP/CDN
+    // e non vedere MAI che ne esiste una versione nuova. (Corretto il 18 ottobre 2026:
+    // qui mancava.)
+    navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).catch(()=>{});
+  }
+  /* LOGIN SW: FINE */
+
+  if (!isStandalone) {
+    if (isIOS) {
+      // Su iOS Safari "beforeinstallprompt" non esiste: mostriamo comunque il pulsante,
+      // che al click spiega il gesto manuale ("Condividi" → "Aggiungi a Home").
+      installBtn.classList.add('show');
+    }
+    window.addEventListener('beforeinstallprompt', (e)=>{
+      e.preventDefault();
+      deferredLoginPrompt = e;
+      installBtn.classList.add('show');
+    });
+    window.addEventListener('appinstalled', ()=>{
+      deferredLoginPrompt = null;
+      installBtn.classList.remove('show');
+    });
+  }
+
+  installBtn.addEventListener('click', async ()=>{
+    if (deferredLoginPrompt) {
+      deferredLoginPrompt.prompt();
+      try{ await deferredLoginPrompt.userChoice; }catch(e){}
+      deferredLoginPrompt = null;
+      installBtn.classList.remove('show');
+      return;
+    }
+    if (isIOS) {
+      showInfo('Per installare l\'app su iPhone/iPad: tocca il pulsante "Condividi" (il quadrato con la freccia in su) nella barra di Safari, poi "Aggiungi alla schermata Home".');
+      return;
+    }
+    showInfo('Per installare l\'app, cerca la voce "Installa app" nel menu del browser (di solito l\'icona ⋮ o ⋯ in alto a destra).');
+  });
+
+  function traduciErrore(code){
+    const mappa = {
+      "auth/invalid-email": "Email non valida.",
+      "auth/user-not-found": "Nessun account trovato con questa email.",
+      "auth/wrong-password": "Password errata.",
+      "auth/invalid-credential": "Email o password errate.",
+      "auth/email-already-in-use": "Esiste già un account con questa email. Prova ad accedere invece di crearne uno nuovo.",
+      "auth/weak-password": "Password troppo debole (minimo 6 caratteri).",
+      "auth/popup-closed-by-user": "Hai chiuso la finestra di Google prima di completare l'accesso.",
+      "auth/popup-blocked": "Il browser ha bloccato la finestra di Google. Consentila per questo sito e riprova.",
+      "auth/invalid-argument": "Accesso con Google non riuscito. Tocca di nuovo «Accedi con Google»; se ricapita, chiudi e riapri la pagina.",
+      "auth/internal-error": "Accesso con Google non riuscito. Tocca di nuovo «Accedi con Google»; se ricapita, chiudi e riapri la pagina.",
+      "auth/too-many-requests": "Troppi tentativi. Riprova tra qualche minuto."
+    };
+    return mappa[code] || ("Errore: " + code);
+  }
+
+</script>
+</body>
+</html>
